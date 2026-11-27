@@ -1,6 +1,5 @@
 "use client";
 
-import { useInView, useMotionValue, useSpring } from "motion/react";
 import { useCallback, useEffect, useRef } from "react";
 
 interface CountUpProps {
@@ -29,17 +28,7 @@ export const CountUp = ({
   onEnd,
 }: CountUpProps) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const motionValue = useMotionValue(direction === "down" ? to : from);
-
-  const damping = 20 + 40 * (1 / duration);
-  const stiffness = 100 * (1 / duration);
-
-  const springValue = useSpring(motionValue, {
-    damping,
-    stiffness,
-  });
-
-  const isInView = useInView(ref, { once: true, margin: "0px" });
+  const hasAnimated = useRef(false);
 
   const getDecimalPlaces = (num: number): number => {
     const str = num.toString();
@@ -76,57 +65,58 @@ export const CountUp = ({
   );
 
   useEffect(() => {
-    if (ref.current) {
-      ref.current.textContent = formatValue(direction === "down" ? to : from);
-    }
-  }, [from, to, direction, formatValue]);
+    const el = ref.current;
+    if (!el || !startWhen || hasAnimated.current) return;
 
-  useEffect(() => {
-    if (isInView && startWhen) {
-      if (typeof onStart === "function") {
-        onStart();
-      }
+    const startVal = direction === "down" ? to : from;
+    const endVal = direction === "down" ? from : to;
+    const durationMs = Math.max(duration * 1000, 1);
 
-      const timeoutId = setTimeout(() => {
-        motionValue.set(direction === "down" ? from : to);
-      }, delay * 1000);
+    let rafId = 0;
+    let delayId: ReturnType<typeof setTimeout> | undefined;
 
-      const durationTimeoutId = setTimeout(
-        () => {
-          if (typeof onEnd === "function") {
-            onEnd();
+    const startAnimation = () => {
+      hasAnimated.current = true;
+      onStart?.();
+      el.textContent = formatValue(startVal);
+
+      delayId = setTimeout(() => {
+        const startTime = performance.now();
+        const step = (now: number) => {
+          const progress = Math.min((now - startTime) / durationMs, 1);
+          // Ease-out cubic for smooth deceleration similar to spring settle
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = startVal + (endVal - startVal) * eased;
+          el.textContent = formatValue(progress >= 1 ? endVal : current);
+
+          if (progress < 1) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            onEnd?.();
           }
-        },
-        delay * 1000 + duration * 1000,
-      );
+        };
+        rafId = requestAnimationFrame(step);
+      }, delay * 1000);
+    };
 
-      return () => {
-        clearTimeout(timeoutId);
-        clearTimeout(durationTimeoutId);
-      };
-    }
-  }, [
-    isInView,
-    startWhen,
-    motionValue,
-    direction,
-    from,
-    to,
-    delay,
-    onStart,
-    onEnd,
-    duration,
-  ]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          observer.disconnect();
+          startAnimation();
+        }
+      },
+      { rootMargin: "0px" },
+    );
 
-  useEffect(() => {
-    const unsubscribe = springValue.on("change", (latest: number) => {
-      if (ref.current) {
-        ref.current.textContent = formatValue(latest);
-      }
-    });
+    observer.observe(el);
 
-    return () => unsubscribe();
-  }, [springValue, formatValue]);
+    return () => {
+      observer.disconnect();
+      if (delayId) clearTimeout(delayId);
+      cancelAnimationFrame(rafId);
+    };
+  }, [startWhen, direction, from, to, delay, duration, formatValue, onStart, onEnd]);
 
   return (
     <span className={className} ref={ref} suppressHydrationWarning>

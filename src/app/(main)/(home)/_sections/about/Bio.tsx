@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import confetti from "canvas-confetti";
 import { LuMove, LuShuffle, LuSkipForward } from "react-icons/lu";
 import { Frame } from "@/components/frame";
 import type { PortraitPuzzleCanvasHandle } from "@/components/portrait-puzzle-canvas";
@@ -48,13 +47,14 @@ export const Bio = () => {
     return () => observer.disconnect();
   }, []);
 
-  const handleSolved = useCallback(() => {
+  const handleSolved = useCallback(async () => {
     setIsSolved(true);
     setShowSolvedBanner(true);
 
-    // Fire confetti from the frame's center
+    // Fire confetti from the frame's center (lazy-loaded only on solve)
     const el = containerRef.current;
     if (el) {
+      const { default: confetti } = await import("canvas-confetti");
       const rect = el.getBoundingClientRect();
       const x = (rect.left + rect.width / 2) / window.innerWidth;
       const y = (rect.top + rect.height / 2) / window.innerHeight;

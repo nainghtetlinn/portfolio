@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex font-mono items-center justify-center gap-2 w-fit whitespace-nowrap shrink-0 font-medium transition-all [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive [clip-path:polygon(0_0,100%_0,100%_calc(100%-10px),calc(100%-10px)_100%,0_100%)]",
+  "chamfer-clip inline-flex font-mono items-center justify-center gap-2 w-fit whitespace-nowrap shrink-0 font-medium transition-all [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -15,7 +15,7 @@ const badgeVariants = cva(
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:
-          "relative bg-background text-foreground hover:bg-accent hover:text-accent-foreground before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-border dark:before:bg-input before:[clip-path:polygon(0_0,100%_0,100%_calc(100%-10px),calc(100%-10px)_100%,0_100%,0_0,1px_1px,1px_calc(100%-1px),calc(100%-13.24px)_calc(100%-1px),calc(100%-3px)_calc(100%-11.24px),calc(100%-3px)_1px,1px_1px)]",
+          "chamfer-badge-outline relative bg-background text-foreground hover:bg-accent hover:text-accent-foreground before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-border dark:before:bg-input",
       },
       size: {
         default: "h-9 px-4 py-2 text-sm has-[>svg]:px-3",

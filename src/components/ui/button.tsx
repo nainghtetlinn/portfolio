@@ -5,13 +5,13 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:border-ring focus-visible:ring-ring before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-transparent focus-visible:before:bg-ring before:[clip-path:polygon(0_0,100%_0,100%_calc(100%-10px),calc(100%-10px)_100%,0_100%,0_0,2px_2px,2px_calc(100%-2px),calc(100%-11.41px)_calc(100%-2px),calc(100%-2px)_calc(100%-11.41px),calc(100%-2px)_2px,2px_2px)] active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [clip-path:polygon(0_0,100%_0,100%_calc(100%-10px),calc(100%-10px)_100%,0_100%)]",
+  "chamfer-clip chamfer-btn group/button relative inline-flex shrink-0 items-center justify-center bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:border-ring focus-visible:ring-ring before:pointer-events-none before:absolute before:inset-0 before:content-[''] before:bg-transparent focus-visible:before:bg-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
-          "bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50 before:bg-border dark:before:bg-input focus-visible:before:bg-ring dark:focus-visible:before:bg-ring before:[clip-path:polygon(0_0,100%_0,100%_calc(100%-10px),calc(100%-10px)_100%,0_100%,0_0,1px_1px,1px_calc(100%-1px),calc(100%-11.83px)_calc(100%-1px),calc(100%-2px)_calc(100%-10.83px),calc(100%-2px)_1px,1px_1px)]",
+          "chamfer-btn-outline bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50 before:bg-border dark:before:bg-input focus-visible:before:bg-ring dark:focus-visible:before:bg-ring",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

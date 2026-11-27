@@ -21,7 +21,6 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["react-icons", "motion"],
-    inlineCss: true,
   },
 };
 

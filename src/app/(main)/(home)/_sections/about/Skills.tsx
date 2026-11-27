@@ -45,7 +45,7 @@ const SKILLS = [
       { name: "Git", icon: "Git.svg" },
       { name: "Github", icon: "GitHub.svg" },
       { name: "Docker", icon: "Docker.svg" },
-      { name: "Linux", icon: "Linux.svg" },
+      { name: "Linux", icon: "Linux.webp" },
       { name: "CI/CD", icon: "GitHub Actions.svg" },
       { name: "DigitalOcean", icon: "Digital Ocean.svg" },
       { name: "AWS", icon: "AWS.svg" },

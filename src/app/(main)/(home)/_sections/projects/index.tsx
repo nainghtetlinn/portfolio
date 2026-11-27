@@ -5,7 +5,11 @@ import { Projects } from "./Projects";
 
 export const ProjectsSection = () => {
   return (
-    <section id="projects" aria-label="Projects section">
+    <section
+      id="projects"
+      aria-label="Projects section"
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_1000px]"
+    >
       <div className="relative">
         <main className="relative container mx-auto border-r border-l">
           <SectionLabel num="03." text="Projects" />

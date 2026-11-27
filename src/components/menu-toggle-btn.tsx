@@ -1,7 +1,7 @@
 "use client";
 
 import { useMenuStore } from "@/lib/menu-store";
-import { AnimatePresence, motion } from "motion/react";
+import { cn } from "@/lib/utils";
 import { LuMenu, LuX } from "react-icons/lu";
 import { Button } from "@/components/ui/button";
 
@@ -18,31 +18,20 @@ export const MenuToggleBtn = () => {
       aria-label="Toggle menu"
       className="hover:text-primary cursor-pointer md:hidden"
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {isOpen ? (
-          <motion.span
-            key="close"
-            initial={{ rotate: -90, opacity: 0 }}
-            animate={{ rotate: 0, opacity: 1 }}
-            exit={{ rotate: 90, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="inline-flex items-center justify-center"
-          >
-            <LuX className="size-5" />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="menu"
-            initial={{ rotate: 90, opacity: 0 }}
-            animate={{ rotate: 0, opacity: 1 }}
-            exit={{ rotate: -90, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="inline-flex items-center justify-center"
-          >
-            <LuMenu className="size-5" />
-          </motion.span>
-        )}
-      </AnimatePresence>
+      <span className="relative inline-flex size-5 items-center justify-center">
+        <LuX
+          className={cn(
+            "absolute size-5 transition-all duration-200",
+            isOpen ? "scale-100 rotate-0 opacity-100" : "scale-75 rotate-90 opacity-0",
+          )}
+        />
+        <LuMenu
+          className={cn(
+            "absolute size-5 transition-all duration-200",
+            isOpen ? "scale-75 -rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100",
+          )}
+        />
+      </span>
     </Button>
   );
 };

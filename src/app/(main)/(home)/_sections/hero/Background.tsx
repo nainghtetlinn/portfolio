@@ -1,18 +1,55 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import useScreenSize from "@/hooks/use-screen-size";
+import { useEffect, useState } from "react";
 
 // Lazy-load the WebGL particle system — it's the heaviest piece of JS on
-// this page. Deferring it keeps Time-to-Interactive fast and avoids blocking
-// the LCP paint. The CSS grid background below acts as a graceful placeholder.
+// this page. Deferring it until idle keeps Time-to-Interactive fast and avoids
+// blocking the LCP paint. The CSS grid background below acts as a placeholder.
 const Particles = dynamic(
   () => import("@/components/ui/particles").then((m) => ({ default: m.Particles })),
   { ssr: false, loading: () => null },
 );
 
+const PARTICLE_COLORS = [
+  "#ff914d",
+  "#d0c87a",
+  "#88a6c9",
+  "#8aa1ff",
+  "#ff8a78",
+  "#d56b96",
+  "#2acfa4",
+  "#60e09a",
+  "#7e6bf2",
+];
+
+function getParticleCount(): number {
+  const width = window.innerWidth;
+  if (width <= 768) return 150;
+  if (width <= 1024) return 300;
+  return 400;
+}
+
 export const Background = () => {
-  const screenSize = useScreenSize();
+  const [particleCount, setParticleCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const mountParticles = () => {
+      setParticleCount(getParticleCount());
+    };
+
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(mountParticles, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+
+    const timer = setTimeout(mountParticles, 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="absolute inset-0 -z-10">
@@ -38,33 +75,19 @@ export const Background = () => {
         }}
       />
 
-      <Particles
-        particleColors={[
-          "#ff914d",
-          "#d0c87a",
-          "#88a6c9",
-          "#8aa1ff",
-          "#ff8a78",
-          "#d56b96",
-          "#2acfa4",
-          "#60e09a",
-          "#7e6bf2",
-        ]}
-        particleCount={
-          screenSize.lessThanOrEqual("md")
-            ? 200
-            : screenSize.lessThanOrEqual("lg")
-              ? 300
-              : 400
-        }
-        particleSpread={10}
-        speed={0.1}
-        particleBaseSize={100}
-        moveParticlesOnHover={false}
-        alphaParticles={true}
-        disableRotation={true}
-        className="absolute inset-0"
-      />
+      {particleCount !== null && (
+        <Particles
+          particleColors={PARTICLE_COLORS}
+          particleCount={particleCount}
+          particleSpread={10}
+          speed={0.1}
+          particleBaseSize={100}
+          moveParticlesOnHover={false}
+          alphaParticles={true}
+          disableRotation={true}
+          className="absolute inset-0"
+        />
+      )}
     </div>
   );
 };

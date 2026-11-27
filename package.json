@@ -10,10 +10,10 @@
     "lint": "eslint"
   },
   "browserslist": [
-    "chrome >= 93",
-    "firefox >= 92",
-    "safari >= 15.4",
-    "edge >= 93",
+    "chrome >= 111",
+    "firefox >= 115",
+    "safari >= 16.4",
+    "edge >= 111",
     "not dead"
   ],
   "dependencies": {

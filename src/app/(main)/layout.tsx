@@ -1,14 +1,6 @@
-import dynamic from "next/dynamic";
-
-const Navbar = dynamic(
-  () => import("@/components/navbar").then((m) => ({ default: m.Navbar })),
-  { loading: () => <div className="h-20" /> },
-);
-
-const Footer = dynamic(
-  () => import("@/components/footer").then((m) => ({ default: m.Footer })),
-  { loading: () => <div className="h-24" /> },
-);
+import { Footer } from "@/components/footer";
+import { Navbar } from "@/components/navbar";
+import { siteConfig } from "@/config/site";
 
 const Layout = ({
   children,
@@ -17,7 +9,7 @@ const Layout = ({
 }>) => {
   return (
     <>
-      <Navbar />
+      <Navbar githubUrl={siteConfig.github} />
       {children}
       <Footer />
     </>

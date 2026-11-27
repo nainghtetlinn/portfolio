@@ -1,9 +1,8 @@
 "use client";
 
 import { Logo } from "@/components/ui/logo";
-import { siteConfig } from "@/config/site";
-import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
 import { FiGithub } from "react-icons/fi";
 import { MenuToggleBtn } from "./menu-toggle-btn";
 import { MobileNavMenu } from "./mobile-nav-menu";
@@ -12,34 +11,36 @@ import { ThemeToggleBtn } from "./theme-toggle-btn";
 import Link from "next/link";
 import { Button } from "./ui/button";
 
-export const Navbar = () => {
-  const { scrollY } = useScroll();
+export const Navbar = ({ githubUrl }: { githubUrl: string }) => {
   const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    const previous = scrollY.getPrevious() ?? 0;
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
 
-    // Logic:
-    // 1. If we are at the very top (less than 200px), always show.
-    // 2. If scrolling down (latest > previous), hide.
-    // 3. If scrolling up (latest < previous), show.
-    if (latest > previous && latest > 200) {
-      setHidden(true);
-    } else {
-      setHidden(false);
-    }
-  });
+    const handleScroll = () => {
+      const latest = window.scrollY;
+      const previous = lastScrollY.current;
+      lastScrollY.current = latest;
+
+      if (latest > previous && latest > 200) {
+        setHidden(true);
+      } else {
+        setHidden(false);
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   return (
     <>
-      <motion.header
-        variants={{
-          visible: { y: 0, opacity: 1 },
-          hidden: { y: "-100%", opacity: 0 },
-        }}
-        animate={hidden ? "hidden" : "visible"}
-        transition={{ duration: 0.35, ease: "easeInOut" }}
-        className="fixed top-0 z-50 w-full"
+      <header
+        className={cn(
+          "fixed top-0 z-50 w-full transition-[transform,opacity] duration-350 ease-in-out",
+          hidden ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100",
+        )}
       >
         <NavbarBackdrop />
 
@@ -98,7 +99,7 @@ export const Navbar = () => {
               {/* Github */}
               <Button asChild variant={"ghost"} size={"icon"}>
                 <a
-                  href={siteConfig.github}
+                  href={githubUrl}
                   target="_blank"
                   aria-label="Github account url"
                 >
@@ -116,7 +117,7 @@ export const Navbar = () => {
 
           <MobileNavMenu />
         </nav>
-      </motion.header>
+      </header>
     </>
   );
 };

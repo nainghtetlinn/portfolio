@@ -1,171 +1,140 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
 
-export const CustomCursor = () => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [initialPos, setInitialPos] = useState<{
-    x: number;
-    y: number;
-  } | null>(null);
+interface CustomCursorProps {
+  initialX?: number;
+  initialY?: number;
+}
+
+export const CustomCursor = ({
+  initialX = 0,
+  initialY = 0,
+}: CustomCursorProps) => {
+  const cursorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Only show custom cursor on devices with fine pointer (mouse)
-    const mediaQuery = window.matchMedia("(pointer: fine)");
+    const el = cursorRef.current;
+    if (!el) return;
 
-    const handleMediaChange = (e: MediaQueryListEvent) => {
-      if (!e.matches) {
-        setIsVisible(false);
-        setInitialPos(null);
+    document.documentElement.classList.add("hide-default-cursor");
+
+    let curX = initialX;
+    let curY = initialY;
+    let targetX = initialX;
+    let targetY = initialY;
+    let curScale = 0.2;
+    let targetScale = 0.5;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    let hoveredEl: HTMLElement | null = null;
+    let hoveredRect: DOMRect | null = null;
+
+    const applyTransform = () => {
+      el.style.transform = `translate3d(${curX - 32}px, ${curY - 32}px, 0) scale(${curScale})`;
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const posFactor = 1 - Math.exp(-32 * dt);
+      const scaleFactor = 1 - Math.exp(-18 * dt);
+
+      curX += (targetX - curX) * posFactor;
+      curY += (targetY - curY) * posFactor;
+      curScale += (targetScale - curScale) * scaleFactor;
+
+      applyTransform();
+
+      if (
+        Math.abs(targetX - curX) > 0.05 ||
+        Math.abs(targetY - curY) > 0.05 ||
+        Math.abs(targetScale - curScale) > 0.002
+      ) {
+        rafId = requestAnimationFrame(tick);
       } else {
-        window.addEventListener("mousemove", handleFirstMove, {
-          once: true,
-        });
+        curX = targetX;
+        curY = targetY;
+        curScale = targetScale;
+        applyTransform();
+        rafId = 0;
       }
     };
 
-    const handleFirstMove = (e: MouseEvent) => {
-      if (mediaQuery.matches && !initialPos) {
-        setInitialPos({ x: e.clientX, y: e.clientY });
-        setIsVisible(true);
-      }
+    const scheduleTick = () => {
+      if (rafId !== 0) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
     };
 
-    mediaQuery.addEventListener("change", handleMediaChange);
-    if (!initialPos) {
-      window.addEventListener("mousemove", handleFirstMove, {
-        once: true,
-      });
-    }
+    // Start initial fade-in & scale-up animation immediately
+    el.style.opacity = "1";
+    scheduleTick();
 
-    return () => {
-      mediaQuery.removeEventListener("change", handleMediaChange);
-      window.removeEventListener("mousemove", handleFirstMove);
-    };
-  }, [initialPos]);
-
-  // Toggle cursor class based on visibility
-  useEffect(() => {
-    if (isVisible) {
-      document.documentElement.classList.add("hide-default-cursor");
-    } else {
-      document.documentElement.classList.remove("hide-default-cursor");
-    }
-
-    return () => {
-      document.documentElement.classList.remove("hide-default-cursor");
-    };
-  }, [isVisible]);
-
-  if (!isVisible || !initialPos) return null;
-
-  return <CursorInner initialX={initialPos.x} initialY={initialPos.y} />;
-};
-
-const CursorInner = ({
-  initialX,
-  initialY,
-}: {
-  initialX: number;
-  initialY: number;
-}) => {
-  const mouseX = useMotionValue(initialX);
-  const mouseY = useMotionValue(initialY);
-
-  // Smoother spring config: reduced mass for responsiveness, adjusted damping/stiffness
-  const springConfig = { damping: 35, stiffness: 800, mass: 0.1 };
-  const springX = useSpring(mouseX, springConfig);
-  const springY = useSpring(mouseY, springConfig);
-
-  const cursorX = useTransform(springX, (x) => x - 40);
-  const cursorY = useTransform(springY, (y) => y - 40);
-
-  const [isHovering, setIsHovering] = useState(false);
-  const hoveredEl = useRef<HTMLElement | null>(null);
-  const hoveredRect = useRef<DOMRect | null>(null);
-
-  useEffect(() => {
     const updateMousePosition = (e: MouseEvent) => {
-      if (hoveredEl.current && hoveredRect.current) {
-        const rect = hoveredRect.current;
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-
-        const distanceX = e.clientX - centerX;
-        const distanceY = e.clientY - centerY;
-
-        // Magnetic pull factor (0.5 means cursor moves half the distance of mouse)
-        mouseX.set(centerX + distanceX * 0.5);
-        mouseY.set(centerY + distanceY * 0.5);
+      if (hoveredEl && hoveredRect) {
+        const centerX = hoveredRect.left + hoveredRect.width / 2;
+        const centerY = hoveredRect.top + hoveredRect.height / 2;
+        targetX = centerX + (e.clientX - centerX) * 0.5;
+        targetY = centerY + (e.clientY - centerY) * 0.5;
       } else {
-        mouseX.set(e.clientX);
-        mouseY.set(e.clientY);
+        targetX = e.clientX;
+        targetY = e.clientY;
       }
+      scheduleTick();
     };
 
     const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
+      const target = e.target as HTMLElement | null;
       const interactive =
-        target.closest("a") ||
-        target.closest("button") ||
-        target.closest(".cursor-hover");
+        target?.closest("a") ||
+        target?.closest("button") ||
+        target?.closest(".cursor-hover");
 
       if (interactive) {
-        // Only re-query layout if we've moved to a different element.
-        // getBoundingClientRect() forces a layout flush, so we avoid calling
-        // it on every mouseover event for the same element.
-        if (interactive !== hoveredEl.current) {
-          setIsHovering(true);
-          hoveredEl.current = interactive as HTMLElement;
-          hoveredRect.current = interactive.getBoundingClientRect();
+        if (interactive !== hoveredEl) {
+          hoveredEl = interactive as HTMLElement;
+          hoveredRect = interactive.getBoundingClientRect();
+          targetScale = 1;
+          scheduleTick();
         }
-      } else {
-        setIsHovering(false);
-        hoveredEl.current = null;
-        hoveredRect.current = null;
+      } else if (hoveredEl !== null) {
+        hoveredEl = null;
+        hoveredRect = null;
+        targetScale = 0.5;
+        scheduleTick();
       }
     };
 
-    // Update rect on scroll to keep magnetic effect accurate
     const handleScroll = () => {
-      if (hoveredEl.current) {
-        hoveredRect.current = hoveredEl.current.getBoundingClientRect();
+      if (hoveredEl) {
+        hoveredRect = hoveredEl.getBoundingClientRect();
       }
     };
 
-    window.addEventListener("mousemove", updateMousePosition);
-    window.addEventListener("mouseover", handleMouseOver);
+    window.addEventListener("mousemove", updateMousePosition, { passive: true });
+    window.addEventListener("mouseover", handleMouseOver, { passive: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
+      document.documentElement.classList.remove("hide-default-cursor");
+      if (rafId !== 0) cancelAnimationFrame(rafId);
       window.removeEventListener("mousemove", updateMousePosition);
       window.removeEventListener("mouseover", handleMouseOver);
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [mouseX, mouseY]);
+  }, [initialX, initialY]);
 
   return (
-    <motion.div
-      className="pointer-events-none fixed top-0 left-0 z-22092002 h-16 w-16 rounded-full bg-white mix-blend-difference backdrop-blur-[1px] will-change-transform"
+    <div
+      ref={cursorRef}
       style={{
-        x: cursorX,
-        y: cursorY,
+        opacity: 0,
+        transform: `translate3d(${initialX - 32}px, ${initialY - 32}px, 0) scale(0.2)`,
       }}
-      initial={{ opacity: 0, scale: 0.2 }}
-      animate={{
-        opacity: 1,
-        scale: isHovering ? 1 : 0.5,
-      }}
-      exit={{ opacity: 0, scale: 0 }}
-      transition={{
-        opacity: { duration: 0.2 },
-        scale: {
-          type: "spring",
-          stiffness: 300,
-          damping: 25,
-        },
-      }}
+      className="pointer-events-none fixed top-0 left-0 z-22092002 h-16 w-16 rounded-full bg-white mix-blend-difference transition-opacity duration-200 will-change-transform"
     />
   );
 };

@@ -73,7 +73,6 @@ const vertex = /* glsl */ `
     }
     
     gl_Position = projectionMatrix * mvPos;
-    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
@@ -201,11 +200,18 @@ const Particles: React.FC<ParticlesProps> = ({
 
     const particles = new Mesh(gl, { mode: gl.POINTS, geometry, program });
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
     let lastTime = performance.now();
     let elapsed = 0;
+    let isInView = true;
+    let isTabVisible = document.visibilityState !== "hidden";
 
     const update = (t: number) => {
+      if (!isInView || !isTabVisible) {
+        animationFrameId = 0;
+        return;
+      }
+
       animationFrameId = requestAnimationFrame(update);
       const delta = t - lastTime;
       lastTime = t;
@@ -230,14 +236,45 @@ const Particles: React.FC<ParticlesProps> = ({
       renderer.render({ scene: particles, camera });
     };
 
-    animationFrameId = requestAnimationFrame(update);
+    const syncPlayback = () => {
+      if (isInView && isTabVisible) {
+        if (animationFrameId === 0) {
+          lastTime = performance.now();
+          animationFrameId = requestAnimationFrame(update);
+        }
+      } else if (animationFrameId !== 0) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    };
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        isInView = entry.isIntersecting;
+        syncPlayback();
+      },
+      { threshold: 0 },
+    );
+    io.observe(container);
+
+    const handleVisibilityChange = () => {
+      isTabVisible = document.visibilityState !== "hidden";
+      syncPlayback();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    syncPlayback();
 
     return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       ro.disconnect();
       if (moveParticlesOnHover) {
         container.removeEventListener("mousemove", handleMouseMove);
       }
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId !== 0) {
+        cancelAnimationFrame(animationFrameId);
+      }
       if (container.contains(gl.canvas)) {
         container.removeChild(gl.canvas);
       }

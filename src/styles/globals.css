@@ -130,11 +130,11 @@
 
 @layer base {
   * {
-    @apply border-border relative scroll-smooth;
+    @apply border-border;
   }
 
   html {
-    @apply bg-fixed;
+    @apply scroll-smooth;
     background-image: linear-gradient(
       to bottom,
       var(--background) 0%,

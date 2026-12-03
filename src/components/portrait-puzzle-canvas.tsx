@@ -28,6 +28,7 @@ const MIN_SCRAMBLE_ANGLE = (60 * Math.PI) / 180; // 60° in radians
 /* ====================================================================== */
 
 export interface PortraitPuzzleCanvasProps {
+  isActive?: boolean;
   onSolved?: () => void;
   onFirstInteract?: () => void;
   onAlignmentChange?: (percent: number) => void;
@@ -664,7 +665,13 @@ export const PortraitPuzzleCanvas = forwardRef<
   PortraitPuzzleCanvasHandle,
   PortraitPuzzleCanvasProps
 >(function PortraitPuzzleCanvas(props, ref) {
-  const { onSolved, onFirstInteract, onAlignmentChange, className } = props;
+  const {
+    isActive = true,
+    onSolved,
+    onFirstInteract,
+    onAlignmentChange,
+    className,
+  } = props;
 
   const innerHandleRef = useRef<PortraitPuzzleCanvasHandle>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -685,6 +692,8 @@ export const PortraitPuzzleCanvas = forwardRef<
   return (
     <div className={className} style={{ width: "100%", height: "100%" }}>
       <Canvas
+        frameloop={isActive ? "always" : "never"}
+        dpr={[1, 1.5]}
         camera={{ position: startPos, fov: 45, near: 0.1, far: 100 }}
         gl={{ antialias: true, alpha: true }}
         onPointerDown={handlePointerDown}

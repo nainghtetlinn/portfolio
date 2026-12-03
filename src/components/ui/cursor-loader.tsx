@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // This Client Component wrapper is needed because `ssr: false` can only be
 // used inside a Client Component, not directly in a Server Component (layout.tsx).
@@ -33,7 +33,24 @@ export function CursorLoader() {
     getSnapshot,
     getServerSnapshot,
   );
+  const [initialPos, setInitialPos] = useState<{ x: number; y: number } | null>(
+    null,
+  );
 
-  if (!hasFinePointer) return null;
-  return <CustomCursor />;
+  useEffect(() => {
+    if (!hasFinePointer || initialPos) return;
+
+    const handleFirstMove = (e: MouseEvent) => {
+      setInitialPos({ x: e.clientX, y: e.clientY });
+    };
+
+    window.addEventListener("mousemove", handleFirstMove, {
+      once: true,
+      passive: true,
+    });
+    return () => window.removeEventListener("mousemove", handleFirstMove);
+  }, [hasFinePointer, initialPos]);
+
+  if (!hasFinePointer || !initialPos) return null;
+  return <CustomCursor initialX={initialPos.x} initialY={initialPos.y} />;
 }

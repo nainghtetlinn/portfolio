@@ -22,25 +22,29 @@ export const Bio = () => {
   const puzzleRef = useRef<PortraitPuzzleCanvasHandle>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const [isVisible, setIsVisible] = useState(false);
+  const [hasMounted, setHasMounted] = useState(false);
+  const [isInView, setIsInView] = useState(false);
   const [alignment, setAlignment] = useState(0);
   const [isSolved, setIsSolved] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [showSolvedBanner, setShowSolvedBanner] = useState(false);
 
-  // Only mount the canvas once the frame scrolls into view (perf).
+  // Mount the heavy Three.js canvas only when the frame actually enters the
+  // viewport (no positive rootMargin so desktop initial load stays lean), and
+  // pause its render loop whenever it scrolls back out of view.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
+        const intersecting = entry.isIntersecting;
+        setIsInView(intersecting);
+        if (intersecting) {
+          setHasMounted(true);
         }
       },
-      { rootMargin: "200px" },
+      { threshold: 0.15 },
     );
 
     observer.observe(el);
@@ -124,9 +128,10 @@ export const Bio = () => {
       >
         <div className="relative">
           <Frame className="relative aspect-square w-72 sm:w-80 lg:w-90 xl:w-96">
-            {isVisible && (
+            {hasMounted && (
               <PortraitPuzzleCanvas
                 ref={puzzleRef}
+                isActive={isInView}
                 onSolved={handleSolved}
                 onFirstInteract={handleFirstInteract}
                 onAlignmentChange={handleAlignment}

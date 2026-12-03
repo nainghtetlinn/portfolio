@@ -25,9 +25,9 @@ const PARTICLE_COLORS = [
 
 function getParticleCount(): number {
   const width = window.innerWidth;
-  if (width <= 768) return 150;
-  if (width <= 1024) return 300;
-  return 400;
+  if (width <= 768) return 120;
+  if (width <= 1024) return 200;
+  return 250;
 }
 
 export const Background = () => {
@@ -38,17 +38,34 @@ export const Background = () => {
       return;
     }
 
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
     const mountParticles = () => {
       setParticleCount(getParticleCount());
     };
 
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(mountParticles, { timeout: 2500 });
-      return () => window.cancelIdleCallback(id);
+    const scheduleIdleMount = () => {
+      if ("requestIdleCallback" in window) {
+        idleId = window.requestIdleCallback(mountParticles, { timeout: 3000 });
+      } else {
+        timerId = setTimeout(mountParticles, 1500);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      scheduleIdleMount();
+    } else {
+      window.addEventListener("load", scheduleIdleMount, { once: true });
     }
 
-    const timer = setTimeout(mountParticles, 1500);
-    return () => clearTimeout(timer);
+    return () => {
+      window.removeEventListener("load", scheduleIdleMount);
+      if (idleId !== null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) clearTimeout(timerId);
+    };
   }, []);
 
   return (
